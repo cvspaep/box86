@@ -1,17 +1,43 @@
 name: tizen-wgt
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
+    inputs:
+      base: {description: "armhf build image (match TV glibc; try debian:buster if stretch fails)", default: "debian:stretch"}
 jobs:
-  b:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: {ref: tizen}
-      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-linux-gnueabihf cmake python3 zip
-      - run: |
-          cmake -B build -DARM_DYNAREC=ON -DCMAKE_BUILD_TYPE=Release -DNOGIT=1 -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=armv7l -DCMAKE_C_COMPILER=arm-linux-gnueabihf-gcc -DCMAKE_ASM_COMPILER=arm-linux-gnueabihf-gcc -DCMAKE_C_FLAGS="-O3 -mfpu=neon-vfpv4"
-          cmake --build build -j$(nproc)
-      - run: |
-          cp build/box86 tizen/app/bin/ && chmod +x tizen/app/bin/*
-          cd tizen/app && zip -r ../../WineTV.wgt .
+      - uses: docker/setup-qemu-action@v3
+      - name: Build box86 (armhf, old glibc) + bundle runtime
+        run: |
+          mkdir -p tizen/app/bin/rt out
+          docker run --rm --platform linux/arm/v7 -v $PWD:/src -w /src ${{ inputs.base || 'debian:stretch' }} bash -c '
+            case "$(cat /etc/debian_version)" in 9*|10*) echo "deb http://archive.debian.org/debian $(. /etc/os-release; echo $VERSION_CODENAME) main" > /etc/apt/sources.list; echo "Acquire::Check-Valid-Until false;" > /etc/apt/apt.conf.d/99a;; esac
+            apt-get update -qq && apt-get install -y -qq build-essential cmake python3 git
+            cmake -B build -DARM_DYNAREC=ON -DCMAKE_BUILD_TYPE=Release -DNOGIT=1 -DCMAKE_C_FLAGS="-O3 -march=armv7-a -mfpu=neon-vfpv4 -mfloat-abi=hard" && make -C build -j4
+            cp build/box86 tizen/app/bin/
+            L=$(ls -d /lib/arm-linux-gnueabihf)
+            cp -L $L/ld-linux-armhf.so.3 $L/libc.so.6 $L/libm.so.6 $L/libdl.so.2 $L/libpthread.so.0 $L/librt.so.1 $L/libgcc_s.so.1 /usr/lib/arm-linux-gnueabihf/libstdc++.so.6 tizen/app/bin/rt/ 2>/dev/null || cp -L /lib/ld-linux-armhf.so.3 tizen/app/bin/rt/
+            chmod -R a+rx tizen/app/bin'
+      - name: Bundle x86 libs + fetch x86 Wine
+        run: |
+          sudo dpkg --add-architecture i386; sudo apt-get update -qq
+          mkdir -p dl x86 tizen/app/bin/x86lib; cd dl
+          for p in libc6 libstdc++6 libgcc-s1 zlib1g libpng16-16t64 libfreetype6 libwayland-client0 libwayland-egl1 libxkbcommon0 libasound2t64 libgnutls30t64 libudev1; do apt-get download $p:i386 2>/dev/null || true; done
+          for d in *.deb; do dpkg -x $d ../x86; done; cd ..
+          find x86 -name '*.so*' \( -path '*i386-linux-gnu*' \) -exec cp -an {} tizen/app/bin/x86lib/ \;
+          wget -q https://github.com/Kron4ek/Wine-Builds/releases/download/9.0/wine-9.0-x86.tar.xz -O out/wine-x86.tar.xz
+      - name: Package .wgt (unsigned)
+        run: cd tizen/app && zip -qr ../../out/WineTV-unsigned.wgt . -x 'bin/x86lib/*.a'
+      - name: Sign with Samsung certs (if secrets set)
+        env: {AP: "${{ secrets.AUTHOR_P12_B64 }}", APW: "${{ secrets.AUTHOR_PW }}", DP: "${{ secrets.DIST_P12_B64 }}", DPW: "${{ secrets.DIST_PW }}"}
+        run: |
+          [ -z "$AP" ] && { echo "no signing secrets; skipping"; exit 0; }
+          wget -q https://download.tizen.org/sdk/Installer/tizen-studio_5.6/web-cli_Tizen_Studio_5.6_ubuntu-64.bin && chmod +x web-cli*.bin && ./web-cli*.bin --accept-license $HOME/tizen-studio >/dev/null
+          echo "$AP" | base64 -d > a.p12; echo "$DP" | base64 -d > d.p12; TZ=$HOME/tizen-studio/tools/ide/bin/tizen
+          $TZ security-profiles add -n ci -a a.p12 -p "$APW" -d d.p12 -dp "$DPW"
+          $TZ package -t wgt -s ci -o out -- tizen/app && ls out
       - uses: actions/upload-artifact@v4
-        with: {name: WineTV-wgt, path: WineTV.wgt}
+        with: {name: WineTV, path: out/}
