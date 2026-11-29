@@ -6,6 +6,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4
         with: {ref: tizen}
@@ -41,3 +42,6 @@ jobs:
           $TZ package -t wgt -s ci -o out -- tizen/app && ls out
       - uses: actions/upload-artifact@v4
         with: {name: WineTV, path: out/}
+      - name: Publish release (downloadable assets)
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh release create wgt-${{ github.run_number }} out/* --repo ${{ github.repository }} --title "WineTV build ${{ github.run_number }}" --notes "wgt + x86 wine"
