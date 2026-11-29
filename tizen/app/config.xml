@@ -2,5 +2,5 @@
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://cvsp/winetv" version="1.0.0" viewmodes="maximized">
 <tizen:application id="cvspWine0.WineTV" package="cvspWine0" required_version="6.0"/>
 <content src="index.html"/><feature name="http://tizen.org/feature/screen.size.all"/>
-<tizen:privilege name="http://tizen.org/privilege/filesystem.read"/><tizen:privilege name="http://tizen.org/privilege/filesystem.write"/>
-<name>WineTV</name></widget>
+<tizen:privilege name="http://tizen.org/privilege/
+<tizen:privilege name="http://tizen.org/privilege/filesystem.read"/><name>WineTV</name></widget>
