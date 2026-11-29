@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="http://cvsp/winetv" version="1.0.0" viewmodes="maximized">
-<tizen:application id="cvspWine0.WineTV" package="cvspWine0" required_version="6.0"/>
-<content src="index.html"/><feature name="http://tizen.org/feature/screen.size.all"/>
-<tizen:privilege name="http://tizen.org/privilege/
-<tizen:privilege name="http://tizen.org/privilege/filesystem.read"/><name>WineTV</name></widget>
+  <tizen:application id="cvspWine00.WineTV" package="cvspWine00" required_version="4.0"/>
+  <content src="index.html"/>
+  <feature name="http://tizen.org/feature/screen.size.all"/>
+  <icon src="icon.png"/>
+  <name>WineTV</name>
+  <tizen:profile name="tv"/>
+  <tizen:privilege name="http://tizen.org/privilege/filesystem.read"/>
+  <tizen:privilege name="http://tizen.org/privilege/filesystem.write"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>
