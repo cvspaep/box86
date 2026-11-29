@@ -31,7 +31,7 @@ jobs:
           find x86 -name '*.so*' \( -path '*i386-linux-gnu*' \) -exec cp -an {} tizen/app/bin/x86lib/ \;
           wget -q https://github.com/Kron4ek/Wine-Builds/releases/download/9.0/wine-9.0-x86.tar.xz -O out/wine-x86.tar.xz
       - name: Package .wgt (unsigned)
-        run: cd tizen/app && zip -qr ../../out/WineTV-unsigned.wgt . -x 'bin/x86lib/*.a'
+        run: cd tizen/app && zip -qrX ../../out/WineTV-unsigned.wgt config.xml icon.png index.html bin -x 'bin/x86lib/*.a'
       - name: Sign with Samsung certs (if secrets set)
         env: {AP: "${{ secrets.AUTHOR_P12_B64 }}", APW: "${{ secrets.AUTHOR_PW }}", DP: "${{ secrets.DIST_P12_B64 }}", DPW: "${{ secrets.DIST_PW }}"}
         run: |
